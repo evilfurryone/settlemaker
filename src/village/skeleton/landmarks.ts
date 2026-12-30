@@ -33,19 +33,23 @@ export interface Landmark {
   /** Heads housed; 0 for a faith building. */
   occupancy: number;
   kind: LandmarkKind;
+  /** Set when the caller reserved a plot: the building keeps this size and
+   * stands at the front of the larger claim. */
+  footprint?: [number, number];
 }
 
 /** Prominent buildings fit their reserved claims exactly. Random size and
  * bearing jitter must not invalidate the site after its safety checks. */
 export function seatLandmark(landmark: Landmark): Building {
   const { lot, glyph, occupancy } = landmark;
-  const footprint: [number, number] = [lot.frontageM, lot.depthM];
+  const footprint: [number, number] = landmark.footprint ?? [lot.frontageM, lot.depthM];
   const inward = bearingVector(lot.bearingDeg + 180);
   const offset = inkExtent(glyph, footprint).depth / 2 + 0.5;
   return {
     id: buildingId(lot.id), lotId: lot.id, glyph, footprint, occupancy,
     position: new Point(lot.front.x + inward.x * offset, lot.front.y + inward.y * offset),
-    bearingDeg: renderBearingFor(glyph, lot.bearingDeg, 0, false)
+    bearingDeg: renderBearingFor(glyph, lot.bearingDeg, 0, false),
+    ...(landmark.footprint ? { plot: lotObb(lot) } : {}),
   };
 }
 
@@ -191,14 +195,22 @@ function claimId(kind: LandmarkKind, laneId: string, side: 1 | -1, ordinal: numb
   return `landmark:${kind}:${laneId}:${side === 1 ? 'R' : 'L'}${ordinal}`;
 }
 
+/** The building's normal size, or smaller where its reserved plot is tight. */
+function footprintOn(glyph: string, plot: { frontageM: number; depthM: number }): [number, number] {
+  const [w, d] = nominalFootprint(glyph), ink = inkExtent(glyph, [w, d]);
+  const k = Math.min(1, plot.frontageM / ink.width, Math.max(.1, plot.depthM - .5) / ink.depth);
+  return [w * k, d * k];
+}
+
 /** Rank every feasible roadside claim by the landmark's role. Candidate
  * enumeration is deterministic; lane IDs break ties, never decide priority. */
 function siteOne(
   spec: LandmarkSpec, lanesSorted: Lane[], green: Green, site: Site, builtRadiusM: number,
-  placed: Obb[], scale = 1,
+  placed: Obb[], scale = 1, footprint?: [number, number],
 ): Lot | null {
-  const [frontageM, depthM] = nominalFootprint(spec.glyph).map(m => m * scale);
   const compound = spec.kind === 'compound';
+  const reserve = spec.kind === 'compound' ? undefined : site.plots?.reserve?.[spec.kind];
+  const [frontageM, depthM] = reserve ? [reserve.frontageM, reserve.depthM] : nominalFootprint(spec.glyph).map(m => m * scale);
   const step = compound ? 3 : LANDMARK_SITE_STEP_M;
   const [lo, hi] = LANDMARK_BAND[spec.kind];
   const bandLoM = lo * builtRadiusM;
@@ -235,7 +247,7 @@ function siteOne(
         const obb = lotObb(lot);
         if (overlapsGreen(obb, green)) continue;
         if (overlapsWater(obb, site.water)) continue;
-        if (placed.some((other) => obbOverlap(obb, other))) continue;
+        if (placed.some((other) => obbOverlap(obb, other, -(site.plots?.gapM ?? 0)))) continue;
         if (overlapsOtherLane(obb, lanesSorted, lane.id)) continue;
 
         const regional = isTrunk(lane.id);
@@ -246,7 +258,7 @@ function siteOne(
             + Math.min(d * 0.6, Math.abs(d - builtRadiusM * 0.75))
             : Math.abs(d - builtRadiusM * 1.05);
         if (best && score >= best.score) continue;
-        if (intrudesOnLane(seatLandmark({ lot, glyph: spec.glyph, kind: spec.kind, occupancy: spec.occupancy }), lanesSorted)) continue;
+        if (intrudesOnLane(seatLandmark({ lot, glyph: spec.glyph, kind: spec.kind, occupancy: spec.occupancy, footprint }), lanesSorted)) continue;
         best = { lot, score };
       }
     }
@@ -334,8 +346,10 @@ export function siteLandmarks(
     }
     let lot: Lot | null = null;
     let occupancy = spec.occupancy;
+    const reserve = spec.kind === 'compound' ? undefined : site.plots?.reserve?.[spec.kind];
+    const footprint = reserve && footprintOn(spec.glyph, reserve);
     for (const scale of spec.kind === 'compound' ? [1, .8, .6] : [1]) {
-      lot = siteOne(spec, lanesSorted, green, site, builtRadiusM, placed, scale);
+      lot = siteOne(spec, lanesSorted, green, site, builtRadiusM, placed, scale, footprint);
       if (lot) {
         occupancy = Math.round(spec.occupancy * scale * scale);
         break;
@@ -349,7 +363,7 @@ export function siteLandmarks(
       continue;
     }
     placed.push(lotObb(lot));
-    landmarks.push({ lot, glyph: spec.glyph, occupancy, kind: spec.kind });
+    landmarks.push({ lot, glyph: spec.glyph, occupancy, kind: spec.kind, ...(footprint ? { footprint } : {}) });
   }
 
   return { landmarks, diagnostics };

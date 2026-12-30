@@ -10,7 +10,7 @@ import {
   SEATING_SETBACK_MAX_M, SIZE_JITTER,
 } from './constants.js';
 import { buildingId, type Building, type Lane, type Lot, type Site } from './types.js';
-import { drawEntry, eligible, type DeckEntry } from './deck.js';
+import { drawEntry, eligible, scaleForSize, type DeckEntry } from './deck.js';
 import type { LotFate } from './lot-trace.js';
 import { orderLots } from './parcels/lots.js';
 
@@ -55,7 +55,9 @@ export function sizeFor(
   // How much of the lot's frontage the nominal building leaves spare.
   const room = lot.frontageM / (inkW * semantic);
   const fit = Math.min(FIT_MAX, Math.max(FIT_MIN, room > 1.6 ? FIT_MAX : Math.min(1, room)));
-  const k = semantic * jitter * fit;
+  let k = semantic * jitter * fit;
+  // A least size lifts small houses, but keeps half of their variation.
+  if (entry.minSizeM) k = Math.max(k, scaleForSize(entry.glyph, entry.minSizeM) * (1 + (jitter - 1 + SIZE_JITTER) / 2));
   return [w * k, d * k];
 }
 
@@ -179,7 +181,8 @@ export function seat(
  */
 interface ObbAxes { tangent: Point; normal: Point; halfW: number; halfD: number }
 
-function obbOf(b: Building): ObbAxes {
+function obbOf(b: Building): ObbAxes & { center: Point } {
+  if (b.plot) return b.plot;
   const e = inkExtent(b.glyph, b.footprint);
   // The building's render bearing orients its rectangle: width runs along
   // the frontage (tangent), depth along the facing axis (normal). A 180°
@@ -187,6 +190,7 @@ function obbOf(b: Building): ObbAxes {
   // have square-ish footprints, so using the render bearing is sound.
   const normal = bearingVector(b.bearingDeg);
   return {
+    center: b.position,
     tangent: new Point(-normal.y, normal.x),
     normal,
     halfW: e.width / 2,
@@ -198,10 +202,12 @@ function obbOf(b: Building): ObbAxes {
  * only genuine interpenetration beyond this slack is a collision. */
 const TOUCH_EPS_M = 0.05;
 
-export function overlaps(a: Building, b: Building): boolean {
+/** With `gapM` the two must also stand that far apart. */
+export function overlaps(a: Building, b: Building, gapM = 0): boolean {
   const A = obbOf(a);
   const B = obbOf(b);
-  const d = new Point(b.position.x - a.position.x, b.position.y - a.position.y);
+  const d = new Point(B.center.x - A.center.x, B.center.y - A.center.y);
+  const slack = gapM > 0 ? -gapM : TOUCH_EPS_M;
   // Separating-axis test over both rectangles' axes. The old circumscribing
   // -circle test was correct for collision AVOIDANCE but forbade touching:
   // two abutting houses always "collided". The gate rule that touching is
@@ -212,9 +218,23 @@ export function overlaps(a: Building, b: Building): boolean {
       + Math.abs(A.normal.x * axis.x + A.normal.y * axis.y) * A.halfD;
     const spanB = Math.abs(B.tangent.x * axis.x + B.tangent.y * axis.y) * B.halfW
       + Math.abs(B.normal.x * axis.x + B.normal.y * axis.y) * B.halfD;
-    if (gap >= spanA + spanB - TOUCH_EPS_M) return false;
+    if (gap >= spanA + spanB - slack) return false;
   }
   return true;
+}
+
+/** True when segment `p`-`q` enters the rectangle widened by `margin` on every side. */
+function segmentMeets(o: ObbAxes & { center: Point }, margin: number, p: Point, q: Point): boolean {
+  let from = 0, to = 1;
+  for (const [axis, half] of [[o.tangent, o.halfW + margin], [o.normal, o.halfD + margin]] as const) {
+    const a = (p.x - o.center.x) * axis.x + (p.y - o.center.y) * axis.y;
+    const d = (q.x - p.x) * axis.x + (q.y - p.y) * axis.y;
+    if (Math.abs(d) < 1e-9) { if (Math.abs(a) >= half) return false; continue; }
+    const t = [(-half - a) / d, (half - a) / d];
+    from = Math.max(from, Math.min(...t));
+    to = Math.min(to, Math.max(...t));
+  }
+  return from < to;
 }
 
 /**
@@ -251,9 +271,15 @@ export function intrudesOnLane(b: Building, lanes: Lane[]): boolean {
   for (const lane of lanes) {
     const r = lane.widthM / 2;
     for (let i = 1; i < lane.points.length; i++) {
-      const q = closestPointOnSegment(b.position, lane.points[i - 1], lane.points[i]);
-      const dx = q.x - b.position.x;
-      const dy = q.y - b.position.y;
+      // A lane can cut the corner of a long plot while its point nearest the
+      // middle stays outside, so test the whole segment there.
+      if (b.plot) {
+        if (segmentMeets(o, r - TOUCH_EPS_M, lane.points[i - 1], lane.points[i])) return true;
+        continue;
+      }
+      const q = closestPointOnSegment(o.center, lane.points[i - 1], lane.points[i]);
+      const dx = q.x - o.center.x;
+      const dy = q.y - o.center.y;
       const alongW = Math.abs(dx * o.tangent.x + dy * o.tangent.y);
       const alongD = Math.abs(dx * o.normal.x + dy * o.normal.y);
       if (alongW < o.halfW + r - TOUCH_EPS_M && alongD < o.halfD + r - TOUCH_EPS_M) return true;
@@ -340,7 +366,7 @@ export function spendCensus(
       // after the claim test alone. Judged on the painted INK, which is what
       // a reader sees standing in the river.
       if (standsInWater(cand, site.water)) { waterFails++; continue; }
-      if (buildings.some((other) => overlaps(cand, other))) { overlapFails++; continue; }
+      if (buildings.some((other) => overlaps(cand, other, site.plots?.gapM))) { overlapFails++; continue; }
       return cand;
     }
     if (waterFails >= intrusionFails && waterFails >= overlapFails) return 'in-water';

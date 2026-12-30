@@ -68,6 +68,7 @@ export function exportSettlement(model: SettlementModel): SettlementGeoJson {
     const id = b.id ?? `building:${i}`, account = residents.get(id);
     polygon(id, b.ring, { layer: 'building', building_id: id, kind: b.kind, capacity: account?.capacity ?? 0, residents: account?.residents ?? 0,
       district_id: account?.districtId ?? null, ...(account?.settlementRole ? {settlement_role:account.settlementRole} : {}), inside_walls: account?.insideWalls ?? false, urbanity: account?.urbanity ?? null });
+    if (b.plot) polygon(`plot:${id}`, b.plot, { layer: 'plot', building_id: id });
   }
   for (const [i, r] of L.roads.entries()) line(r.id ?? `street:${i}`, r.path, { layer: 'street', street_id: r.id ?? `street:${i}`, streetType: r.kind, ...(r.role ? {role:r.role} : {}), width: r.width ?? 3, ...(r.taper ? { taper_widths_m: r.taper } : {}), ...(r.access ? { access: true } : {}), route_ids: r.routeIds ?? [] });
   for (const [i, g] of (L.ground??[]).entries()) polygon(`ground:${i}`,g.ring,{layer:'ground',surface:g.surface});

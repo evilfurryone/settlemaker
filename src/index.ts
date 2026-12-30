@@ -25,7 +25,7 @@ export { isWallType, resolveWallType, WALL_TYPES, type WallType } from './input/
 export { resolveSettlementEngine, SETTLEMENT_ENGINES, VILLAGE_POP_CEILING } from './input/settlement-engine.js';
 export type { SettlementEngine } from './input/settlement-engine.js';
 export { SPECIAL_BURG_GROUPS, type SpecialBurgGroup } from './input/burg-group.js';
-export type { AzgaarBurgInput, RoadBearingInput } from './input/azgaar-input.js';
+export type { AzgaarBurgInput, RoadBearingInput, VillagePlots } from './input/azgaar-input.js';
 export { seedFromString } from './input/azgaar-input.js';
 export type { DegradedFlag } from './generator/generation-params.js';
 export { WaterContextError } from './input/water-context.js';

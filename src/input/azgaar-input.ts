@@ -33,7 +33,32 @@ export type RoadBearingInput =
 /**
  * Input data from Azgaar's Fantasy Map Generator (maps_burgs table).
  */
+/** Ground demands for physical villages, in metres. Every field is optional;
+ * an omitted field keeps the ordinary layout. City layouts ignore them. */
+export interface VillagePlots {
+  /** Least clear distance between building footprints, and around reserved plots. */
+  gapM?: number;
+  /** Least width and depth of an ordinary dwelling's footprint. Halls and landmarks keep theirs. */
+  minDwellingM?: number;
+  /** Ground kept for one landmark, with the building at its front. Exported as a `plot` feature. */
+  reserve?: Partial<Record<'faith' | 'inn' | 'manor', { frontageM: number; depthM: number }>>;
+}
+
+/** Reject sizes no layout can honour rather than silently ignoring them. */
+export function checkVillagePlots(plots: VillagePlots): VillagePlots {
+  for (const key of ['gapM', 'minDwellingM'] as const) {
+    const value = plots[key];
+    if (value !== undefined && !(Number.isFinite(value) && value >= 0)) throw new RangeError(`plots.${key} must be a nonnegative number of metres`);
+  }
+  for (const [kind, plot] of Object.entries(plots.reserve ?? {})) {
+    if (plot && ![plot.frontageM, plot.depthM].every(m => Number.isFinite(m) && m > 0)) throw new RangeError(`plots.reserve.${kind} needs a positive frontageM and depthM`);
+  }
+  return plots;
+}
+
 export interface AzgaarBurgInput {
+  /** Optional spacing, house size and reserved ground for villages. */
+  plots?: VillagePlots;
   /** Measured survey coverage or explicit unknown units, supported by both physical layouts. */
   waterContext?: WaterContextV1;
   /** FMG cell adjacency is a settlement relationship, not a surveyed marker offset.

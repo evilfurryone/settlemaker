@@ -2,7 +2,7 @@ import { specialBurgGroup } from '../input/burg-group.js';
 import { indexOwnedWater } from '../generator/water-index.js';
 import { bankMatcher, prepareMeasuredInput, checkMeasuredWater } from './water-context.js';
 import { Point } from '../types/point.js';
-import type { AzgaarBurgInput } from '../input/azgaar-input.js';
+import { checkVillagePlots, type AzgaarBurgInput } from '../input/azgaar-input.js';
 import type { Site, SiteRoute } from './types.js';
 import { fromLegacyKind, toLegacyKind, type RouteType, ROUTE_CLASS_ORDER } from './route-class.js';
 import { bearingVector } from './geometry.js';
@@ -274,6 +274,7 @@ export function buildSite(input: AzgaarBurgInput, seed = 0, centre: 'fixed' | 'm
     ...(original.waterContext?.status === 'measured' ? { surveyRadiusM: original.waterContext.surveyRadiusM } : {}),
     freshwaterIrrigation: (input.rivers?.length ?? 0) > 0,
     group: specialBurgGroup(input.group),
+    ...(input.plots ? { plots: checkVillagePlots(input.plots) } : {}),
     population: input.population,
     // Normalised once, here, because every per-biome table downstream (theme,
     // dwelling deck, field deck, canopy deck, plot edges) is an exact-match

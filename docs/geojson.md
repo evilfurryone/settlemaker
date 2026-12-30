@@ -33,6 +33,7 @@ settlement are emitted. Optional properties depend on the feature and layout.
 | Layer | Geometry | Properties |
 | --- | --- | --- |
 | `building` | Polygon | `building_id`, `kind`, `capacity`, `residents`, `district_id`, `inside_walls`, `urbanity`, optional `settlement_role` |
+| `plot` | Polygon | `building_id`. Ground reserved with `burg.plots.reserve`, larger than the building standing at its front |
 | `district` | Polygon | `district_id`, `urbanity`, `inside_walls`, optional `settlement_role`, `character`, `occupied_area_m2`, `area_m2` |
 | `street` | LineString | `street_id`, `streetType`, optional `role`, `width`, `route_ids` |
 | `path` | LineString | `width` |

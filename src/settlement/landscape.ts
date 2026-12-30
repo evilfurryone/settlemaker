@@ -57,7 +57,7 @@ export function dressSettlement(layout: Layout, seed: number, farmland = true, m
   // placement, including a road which rural growth previously stopped.
   const approachClaims = new PlacementIndex<Polygon>();
   const claim = (p: Polygon) => { if (p.length>2) approachClaims.insert(placementBounds(p.vertices),p); };
-  for (const ring of [...L.buildings.map(b=>b.ring),...L.greens.map(g=>g.ring),...L.piers.map(p=>p.ring),...harbourGround])
+  for (const ring of [...L.buildings.map(b=>b.plot??b.ring),...L.greens.map(g=>g.ring),...L.piers.map(p=>p.ring),...harbourGround])
     claim(new Polygon(ring.map(p=>new Point(p.x,p.y))));
   for (const wall of L.walls) for (const path of wall.polylines) for (let i=1;i<path.length;i++)
     claim(roadCorridor(path[i-1],path[i],3));
@@ -81,6 +81,7 @@ export function dressSettlement(layout: Layout, seed: number, farmland = true, m
   }
   const lanes: Lane[] = L.roads.map((r, i) => ({ id: `street:${i}`, type: 'local', points: r.path.map(p => new Point(p.x, p.y)), widthM: r.width ?? 3 }));
   const reservations = [...L.greens.map(g => g.ring), ...L.piers.map(p => p.ring), ...harbourGround,
+    ...L.buildings.flatMap(b => b.plot ? [b.plot] : []),
     ...L.buildings.filter(b => b.id && ruralIds.has(b.id)).map(b => b.ring)].map(r => r.map(p => new Point(p.x, p.y)));
   const farmClaims = farmland
     ? L.buildings.filter(b => b.id?.startsWith('building:rural:')).map(b => b.ring.map(p => new Point(p.x,p.y)))

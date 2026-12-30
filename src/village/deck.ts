@@ -1,7 +1,8 @@
 import { SeededRandom } from '../utils/random.js';
-import { hasGlyph, nominalInkWidthM } from './glyphs.js';
+import { hasGlyph, inkExtent, nominalFootprint, nominalInkWidthM } from './glyphs.js';
 import {
   DECK_GAP_M, F0_WEIGHT_SHARE_MIN, FAMILY_HUT_MAX_POP, LONGHOUSE_MIN_POP, LONGHOUSE_WEIGHT,
+  SIZE_JITTER,
 } from './constants.js';
 import type { Site } from './types.js';
 
@@ -34,6 +35,32 @@ export interface DeckEntry {
    * filter already declines to place on a narrow one.
    */
   hall?: true;
+  /** Least ink width and depth, when the caller asks for one. */
+  minSizeM?: number;
+  /** Clear distance to keep beside this building, when the caller asks for one. */
+  gapM?: number;
+}
+
+/** The scale at which a glyph's shorter painted side reaches `sizeM`. */
+export function scaleForSize(glyph: string, sizeM: number): number {
+  const ink = inkExtent(glyph, nominalFootprint(glyph));
+  return sizeM / Math.min(ink.width, ink.depth);
+}
+
+/** Painted width of an ordinary example of this entry. */
+function typicalWidthM(e: DeckEntry): number {
+  const nominal = nominalInkWidthM(e.glyph);
+  const least = e.minSizeM ? nominal * scaleForSize(e.glyph, e.minSizeM) * (1 + SIZE_JITTER / 2) : 0;
+  return Math.max(nominal * e.sizeFactor, least);
+}
+
+/** Apply a caller's spacing and least house size. Landmarks are not in the deck. */
+export function applyPlots(deck: DeckEntry[], plots: Site['plots']): DeckEntry[] {
+  if (!plots?.gapM && !plots?.minDwellingM) return deck;
+  return deck.map((e) => {
+    const out = { ...e, gapM: plots.gapM, minSizeM: e.hall ? undefined : plots.minDwellingM };
+    return { ...out, minFrontage: typicalWidthM(out) + Math.max(DECK_GAP_M, plots.gapM ?? 0) };
+  });
 }
 
 // Footprints come from glyphs.ts — this module never touches the manifest.
@@ -189,7 +216,7 @@ export function widestDwellingWidthM(deck: DeckEntry[]): number {
     ? pool.filter((e) => e.weight / totalWeight >= F0_WEIGHT_SHARE_MIN)
     : [];
   const qualifying = common.length > 0 ? common : pool;
-  return Math.max(...qualifying.map((e) => nominalInkWidthM(e.glyph) * e.sizeFactor));
+  return Math.max(...qualifying.map(typicalWidthM));
 }
 
 /**
@@ -249,7 +276,7 @@ export function tightenDeck(deck: DeckEntry[], tightenM: number): DeckEntry[] {
   return deck.map((e) => ({
     ...e,
     minFrontage: Math.max(
-      nominalInkWidthM(e.glyph) * e.sizeFactor,
+      typicalWidthM(e) + (e.gapM ?? 0),
       e.minFrontage - tightenM,
     ),
   }));

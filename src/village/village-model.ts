@@ -17,7 +17,7 @@ import {
 } from './constants.js';
 import { frontageOffsetM, roadCrossSection, villageCrossSection } from './cross-section.js';
 import {
-  buildDeck, meanOccupancy, minDwellingFrontageM, ordinaryOccupancy, tightenDeck,
+  applyPlots, buildDeck, meanOccupancy, minDwellingFrontageM, ordinaryOccupancy, tightenDeck,
   widestDwellingWidthM,
 } from './deck.js';
 import { waterBoundarySegments } from './water-boundary.js';
@@ -76,7 +76,9 @@ export function generateVillage(
 
   // One dwelling family per village: the deck is built per (biome,
   // population, seed), drawing the village's single dwelling glyph here.
-  const { entries: deck, dropped } = buildDeck(site.biome, site.population, rng, site.group);
+  const { entries, dropped } = buildDeck(site.biome, site.population, rng, site.group);
+  const deck = applyPlots(entries, site.plots);
+  const gapM = site.plots?.gapM ?? 0;
   if (planning?.occupancy !== undefined) for (const entry of deck) {
     if (entry.occupancy > 0 && !entry.cap) entry.occupancy = planning.occupancy;
   }
@@ -97,7 +99,7 @@ export function generateVillage(
   const nominalLotFloorM = minDwellingFrontageM(deck);
   // Gate 5.1: the hard cap on any lot's frontage -- a dwelling plus at most
   // about one house width of gap, independent of distance from the green.
-  const lotCapM = widestDwellingM * MAX_LOT_FRONTAGE_RATIO;
+  const lotCapM = widestDwellingM * MAX_LOT_FRONTAGE_RATIO + gapM;
   // Gate 6.6 fixed f0 for the whole village, because the disc is sized FROM
   // it and a moving cut width meant a moving disc.
   //
@@ -106,10 +108,10 @@ export function generateVillage(
   // from the NOMINAL width, and becomes a hard cap. Tightening then buys
   // houses inside fixed ground instead of buying more ground, which is the
   // whole inversion this gate is about.
-  const nominalF0 = widestDwellingM + gapForPopulation(site.population);
+  const nominalF0 = widestDwellingM + Math.max(gapM, gapForPopulation(site.population));
   // The ink floor: a lot exactly this wide puts two neighbours' painted
   // walls in contact. Nothing may tighten past it.
-  const inkFloorM = widestDwellingM;
+  const inkFloorM = widestDwellingM + gapM;
   // The disc the census needs, in closed form -- see `discRadiusFor`.
   // Landmarks are counted in: the inn, chapel and large house each take a
   // lot, and the chapel houses nobody at all, so a disc sized for

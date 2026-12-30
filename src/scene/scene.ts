@@ -100,6 +100,8 @@ export interface BuildingFeature {
   /** True: placed glyph; false: no suitable artwork, hide its footprint in
    * illustrated output. Omitted: legacy polygon artwork. Geometry is retained. */
   glyphBacked?: boolean;
+  /** Ground reserved around the building at the caller's request. */
+  plot?: ScenePoint[];
 }
 
 export interface PierFeature {

@@ -81,6 +81,7 @@ Azgaar map or database to use it.
 | `population` | `number` | Required; drives the building budget and automatic planner selection. |
 | `group` | string | Optional FMG group name. See [special burgs](#special-burgs). |
 | `engine` | `'auto'`, `'village'`, `'city'` | Optional saved planner choice; default `auto`. |
+| `plots` | `{ gapM?, minDwellingM?, reserve? }` | Optional ground demands for the physical village planner, in metres: the least gap between footprints, the least width and depth of a dwelling, and plots such as `reserve: { inn: { frontageM: 14, depthM: 25 } }` for `faith`, `inn` or `manor`. Omit to keep the ordinary tight rows. City and street layouts ignore them. |
 | `port` | `boolean` | Required. Set to true to request port infrastructure. Supply water separately. |
 | `waterfront` | `{ riverId?, shoreKind?, shoreFeatureId? }` | Optional FMG cell relationship authorizing inferred placement beside a river, ocean or lake, independently of port status. Supply the associated geometry. |
 | `citadel` | `boolean` | Required; requests a city citadel. |

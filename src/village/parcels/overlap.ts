@@ -45,6 +45,12 @@ export function lotObb(lot: Lot): Obb {
   };
 }
 
+/** Corners in ring order, starting at the front. */
+export function obbRing({ center: c, tangent: t, normal: n, halfW, halfD }: Obb): Point[] {
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) =>
+    new Point(c.x + t.x * halfW * u + n.x * halfD * v, c.y + t.y * halfW * u + n.y * halfD * v));
+}
+
 /**
  * Separating-axis test over both rectangles' axes (mirrors the OBB SAT in
  * dwellings.ts, kept local so parcels never depends on the dwellings pass).

@@ -18,6 +18,7 @@ import { Point } from '../types/point.js';
 import { WardType } from '../types/interfaces.js';
 import { generateVillage } from '../village/village-model.js';
 import { inkExtent } from '../village/glyphs.js';
+import { obbRing } from '../village/parcels/overlap.js';
 import { roadCrossSection } from '../village/cross-section.js';
 import { villageWall, villageWallBoundary } from '../village/walls.js';
 import { riverPolygons } from '../village/rivers.js';
@@ -378,7 +379,8 @@ export function frontageLayout(input: AzgaarBurgInput, seed: number, profile: De
       x: b.position.x + x*c - y*s, y: b.position.y + x*s + y*c,
     }));
     const group = b.lotId.startsWith('landmark:compound:') ? village.site.group : undefined;
-    L.buildings.push({ id: b.id, ring, kind: group ?? 'Craftsmen', landmark: !!group || b.occupancy === 0, glyphBacked: true });
+    L.buildings.push({ id: b.id, ring, kind: group ?? 'Craftsmen', landmark: !!group || b.occupancy === 0, glyphBacked: true,
+      ...(b.plot ? { plot: obbRing(b.plot) } : {}) });
   }
   const green = village.green;
   const outline = green.outline ?? Array.from({ length: 32 }, (_, i) => new Point(green.centre.x + Math.cos(i * Math.PI / 16) * green.diameter / 2, green.centre.y + Math.sin(i * Math.PI / 16) * green.diameter / 2));

@@ -5,6 +5,8 @@ import type { RouteType } from './route-class.js';
 // Type-only: erased at compile time, so this does not create a runtime
 // import cycle even though trunks.ts imports Lane/Site/SiteRoute from here.
 import type { TrunkJunction } from './skeleton/trunks.js';
+import type { Obb } from './parcels/overlap.js';
+import type { VillagePlots } from '../input/azgaar-input.js';
 import type { GreenRelation } from './skeleton/green-siting.js';
 
 export type GreenShape =
@@ -23,6 +25,7 @@ export interface SiteRoute {
 
 /** Pass 1 output. Everything in metres, origin at the burg centre. */
 export interface Site {
+  plots?: VillagePlots;
   group?: SpecialBurgGroup;
   /** Exposed ocean/lake banks, excluding river banks and survey cuts. */
   shorelines?: Point[][];
@@ -116,6 +119,9 @@ export interface Building {
   /** Final footprint in metres, after every size multiplier. */
   footprint: [number, number];
   occupancy: number;
+  /** Reserved ground around this building. Roads and neighbours keep clear
+   * of the whole plot instead of the building's own walls. */
+  plot?: Obb;
 }
 
 /**
