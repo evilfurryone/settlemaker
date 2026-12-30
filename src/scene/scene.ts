@@ -57,6 +57,31 @@ export interface VegetationInstance {
   kind: string;
   scale: number;       // world-unit size of the whole glyph box
   rotationDeg: number;
+  /** Planted by the villagers: a shade tree, a fruit tree or a bush. */
+  role?: 'shade' | 'fruit' | 'bush';
+  gardenId?: string;
+}
+
+/** A household's own ground, on request. Convex, against a wall of its house. */
+export interface GardenFeature {
+  id: string;
+  buildingId: string;
+  ring: ScenePoint[];
+  use: 'kitchen' | 'orchard' | 'animals';
+  fenced: boolean;
+  beds: ScenePoint[][];
+  shed?: ScenePoint[];
+  /** Stems of its fruit trees; the plants themselves are vegetation. */
+  trees?: ScenePoint[];
+  gate?: [ScenePoint, ScenePoint];
+}
+
+/** One run of fence. Neighbouring gardens share a single one; gates are gaps. */
+export interface FenceFeature {
+  id: string;
+  gardenId: string;
+  style: 'poles' | 'woven' | 'hedge';
+  path: ScenePoint[];
 }
 export interface SymbolInstance {
   materialVariant?: number;
@@ -163,6 +188,9 @@ export interface Scene {
     /** @deprecated Always empty since settlemaker 0.8.0 — fields carry angleDeg instead. */
     furrows: Furrow[];
     greens: GreenFeature[];
+    /** Present when the caller asked for village gardens. */
+    gardens?: GardenFeature[];
+    fences?: FenceFeature[];
     /** Underlying dense urban surface. Gardens, roads and buildings overlay it. */
     ground?: Array<{ring:ScenePoint[];surface:'paved'}>;
     vegetation: VegetationInstance[];

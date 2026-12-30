@@ -74,7 +74,15 @@ export function exportSettlement(model: SettlementModel): SettlementGeoJson {
   for (const [i, g] of (L.ground??[]).entries()) polygon(`ground:${i}`,g.ring,{layer:'ground',surface:g.surface});
   for (const [i, f] of L.fields.entries()) polygon(`field:${i}`, f.ring, { layer: 'field', glyph: f.glyph, bearing_deg: f.angleDeg });
   for (const [i, g] of L.greens.entries()) { polygon(`green:${i}`, g.ring, { layer: 'green', ...(g.purpose ? {purpose:g.purpose} : {}), ...(g.surface ? {surface:g.surface} : {}) }); for (const [j, p] of (g.paths ?? []).entries()) line(`green:${i}:path:${j}`, p, { layer: 'path', width: g.pathWidth }); }
-  for (const [i, v] of L.vegetation.entries()) point(`vegetation:${i}`, v.at, { layer: 'vegetation', glyph: v.kind, width_m: v.scale, bearing_deg: v.rotationDeg });
+  for (const [i, v] of L.vegetation.entries()) point(`vegetation:${i}`, v.at, { layer: 'vegetation', glyph: v.kind, width_m: v.scale, bearing_deg: v.rotationDeg,
+    ...(v.role ? { role: v.role } : {}), ...(v.gardenId ? { garden_id: v.gardenId } : {}) });
+  for (const g of L.gardens ?? []) {
+    polygon(g.id, g.ring, { layer: 'garden', garden_id: g.id, building_id: g.buildingId, use: g.use, fenced: g.fenced });
+    for (const [i, bed] of g.beds.entries()) polygon(`${g.id}:bed:${i}`, bed, { layer: 'garden-bed', garden_id: g.id });
+    if (g.shed) polygon(`${g.id}:shed`, g.shed, { layer: 'garden-shed', garden_id: g.id });
+    if (g.gate) line(`${g.id}:gate`, g.gate, { layer: 'garden-gate', garden_id: g.id });
+  }
+  for (const f of L.fences ?? []) line(f.id, f.path, { layer: 'fence', garden_id: f.gardenId, style: f.style });
   if (L.water.rings.length) features.push({ type: 'Feature', id: 'water', properties: { layer: 'water' }, geometry: { type: 'MultiPolygon', coordinates: (L.water.polygons ?? L.water.rings.map(r => [r])).map(poly => poly.map(closed)) } });
   for (const [i, p] of L.piers.entries()) polygon(`${p.kind === 'beach-landing' ? 'beach' : 'pier'}:${i}`, p.ring, {
     layer: p.kind === 'beach-landing' ? 'beach' : 'pier',

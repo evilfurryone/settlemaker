@@ -15,6 +15,7 @@ import { allocateResidents, type SettlementModel } from './model.js';
 import { blockLayout, frontageLayout, LAND_GROWTH, nextSuburbSupply, surveyedTownSupply, type HousingSupply, type Layout } from './layouts.js';
 import { addFishingJetties } from './fishing-jetties.js';
 import { dressSettlement } from './landscape.js';
+import { planGardens, plantGardens } from './gardens.js';
 import { addRuralHousing } from './rural.js';
 import { countrysidePlan, pruneUnreachableRural } from './countryside.js';
 import { Point } from '../types/point.js';
@@ -196,7 +197,11 @@ export function createSettlementModel(burg: AzgaarBurgInput, options: Settlement
     addFishingJetties(layout, frontage.input);
     const landscape = options.skin ? biomeLandscape(options.skin, input.biome, localBiome) : settlementLandscape(input.biome, localBiome);
     if (landscape?.code) layout.scene.climate = landscape.code;
-    timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland, landscape));
+    timeGenerationStage('landscape', observe, () => {
+      planGardens(layout, seed);
+      dressSettlement(layout, seed, farmland, landscape);
+      if (landscape?.flora?.length !== 0) plantGardens(layout, seed);
+    });
     const diagnostics = [...layout.diagnostics];
     if (frontage.adjustments.length) {
       const result = layout.site.waterContextResult ??= { version: 1, status: 'approximate', issues: [] };

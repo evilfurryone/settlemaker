@@ -34,6 +34,10 @@ settlement are emitted. Optional properties depend on the feature and layout.
 | --- | --- | --- |
 | `building` | Polygon | `building_id`, `kind`, `capacity`, `residents`, `district_id`, `inside_walls`, `urbanity`, optional `settlement_role` |
 | `plot` | Polygon | `building_id`. Ground reserved with `burg.plots.reserve`, larger than the building standing at its front |
+| `garden` | Polygon | `garden_id`, `building_id`, `use` (`kitchen`, `orchard`, `animals`), `fenced`. Requested with `burg.plots.gardens` |
+| `garden-bed`, `garden-shed` | Polygon | `garden_id` |
+| `garden-gate` | LineString | `garden_id`; the opening left in its fence |
+| `fence` | LineString | `garden_id`, `style` (`poles`, `woven`, `hedge`). Neighbours share one fence |
 | `district` | Polygon | `district_id`, `urbanity`, `inside_walls`, optional `settlement_role`, `character`, `occupied_area_m2`, `area_m2` |
 | `street` | LineString | `street_id`, `streetType`, optional `role`, `width`, `route_ids` |
 | `path` | LineString | `width` |
@@ -45,7 +49,7 @@ settlement are emitted. Optional properties depend on the feature and layout.
 | `wall` | LineString | `material` |
 | `entrance` | LineString | `route_ids` |
 | `pier` | Polygon | Layer only |
-| `vegetation` | Point | `glyph`, `width_m`, `bearing_deg` |
+| `vegetation` | Point | `glyph`, `width_m`, `bearing_deg`, optional `role` (`shade`, `fruit`, `bush`) and `garden_id` for plants added with gardens |
 | `symbol` | Point | `glyph`, `building_id`, optional `building_ids`, `width_m`, `height_m`, `bearing_deg` |
 
 Building footprints include non-residential features with zero capacity. Symbol

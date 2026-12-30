@@ -44,6 +44,10 @@ export interface VillagePlots {
   minDwellingM?: number;
   /** Ground kept for one landmark, with the building at its front. Exported as a `plot` feature. */
   reserve?: Partial<Record<'faith' | 'inn' | 'manor', { frontageM: number; depthM: number }>>;
+  /** Household gardens on the ground left free behind or beside the houses, at
+   * most this deep, with beds, fences, gates and fruit trees, and plants in
+   * the odd corners of the village. Buildings and streets stay where they are. */
+  gardens?: { depthM: number };
 }
 
 /** Reject sizes no layout can honour rather than silently ignoring them. */
@@ -55,6 +59,7 @@ export function checkVillagePlots(plots: VillagePlots): VillagePlots {
   for (const [kind, plot] of Object.entries(plots.reserve ?? {})) {
     if (plot && ![plot.frontageM, plot.depthM].every(m => Number.isFinite(m) && m > 0)) throw new RangeError(`plots.reserve.${kind} needs a positive frontageM and depthM`);
   }
+  if (plots.gardens && !(Number.isFinite(plots.gardens.depthM) && plots.gardens.depthM > 0)) throw new RangeError('plots.gardens needs a positive depthM');
   return plots;
 }
 

@@ -60,6 +60,8 @@ function prepareSceneQuery(scene: Scene, indexed: boolean): SceneIndex {
   const vegetation=index(L.vegetation,v=>glyphBounds(v.kind,v.at,v.scale,v.rotationDeg));
   const fields=index(L.fields,f=>pointsBounds(f.ring));
   const ground=index(L.ground??[],g=>pointsBounds(g.ring));
+  const gardens=index(L.gardens??[],g=>expand(pointsBounds(g.ring),1.5));
+  const fences=index(L.fences??[],f=>expand(pointsBounds(f.path),1));
   const greens=index(L.greens,g=>expand(pointsBounds([...g.ring,...(g.paths??[]).flat()]),(g.pathWidth??.7)/2));
   const roads=index(L.roads,r=>expand(pointsBounds(r.path),(r.width??0)/2));
   const piers=index(L.piers,p=>pointsBounds(p.ring));
@@ -80,6 +82,8 @@ function prepareSceneQuery(scene: Scene, indexed: boolean): SceneIndex {
     return {...scene,bounds,layers:{...L,buildings:buildings(view),symbols:symbols(view),vegetation:vegetation(view),
       fields:fields(view),greens:greens(view),roads:roads(view),piers:piers(view),bridges:bridges(view),
       ...(L.ground ? { ground: ground(view) } : {}),
+      ...(L.gardens ? { gardens: gardens(view) } : {}),
+      ...(L.fences ? { fences: fences(view) } : {}),
       ...(L.harbours ? { harbours: harbours(view) } : {})}};
   }};
 }

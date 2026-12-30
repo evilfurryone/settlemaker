@@ -9,6 +9,7 @@ import { landscapeHash } from '../assets/landscape-placement.js';
 import { recolourRoof, roofColour } from '../assets/architecture-palette.js';
 import { greenGround } from '../assets/greens-art.js';
 import { farmDetails, wallArtwork, bridgeArtwork } from './artwork.js';
+import { fenceArtwork, gardenArtwork } from './garden-artwork.js';
 import { ARTWORK_MANIFEST, ART_TOKENS, artworkBiome, cityGlyph } from '../assets/artwork.js';
 import type { Palette } from '../types/interfaces.js';
 import type { BuildingFeature, Scene, ScenePoint, SymbolInstance } from '../scene/scene.js';
@@ -342,6 +343,8 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('</g>');
   }
 
+  if (L.gardens?.length) parts.push(`<g id="gardens">${gardenArtwork(L.gardens, scene.biome, distant)}</g>`);
+
   if (theme.water !== null && L.water.rings.length > 0) {
     const d = L.water.rings.map(ringPath).join(' ');
     parts.push(`<g id="water" clip-path="url(#${clipId})">`);
@@ -403,6 +406,8 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const jetties = L.piers.filter(p => p.kind === 'fishing-jetty');
   if (jetties.length) parts.push(`<g id="fishing-jetties" clip-path="url(#${clipId})">${jetties.map(p => fishingJettyArtwork(p.ring, theme)).join('')}</g>`);
   if(L.bridges?.length){parts.push('<g id="bridges">');for(const crossing of L.bridges)parts.push(`<g data-bridge="${crossing.id}">${bridgeArtwork(crossing.path,crossing.width,scene.biome,true)}</g>`);parts.push('</g>');}
+
+  if (L.fences?.length && !distant) parts.push(`<g id="fences">${fenceArtwork(L.fences, L.gardens ?? [], scene.biome)}</g>`);
 
   // An explicitly unsuccessful fit retains semantic geometry, not a coloured
   // placeholder or its shadow. Polygon-only exports still show every footprint.
