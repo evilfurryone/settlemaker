@@ -47,7 +47,13 @@ export interface VillagePlots {
   /** Household gardens on the ground left free behind or beside the houses, at
    * most this deep, with beds, fences, gates and fruit trees, and plants in
    * the odd corners of the village. Buildings and streets stay where they are. */
-  gardens?: { depthM: number };
+  gardens?: {
+    depthM: number;
+    /** Share of the houses with room for a garden that keep one, 0 to 1; default 0.9. */
+    share?: number;
+    /** Trees and bushes outside the gardens, for every house, as far as there is room; default 0.7. */
+    plantsPerHouse?: number;
+  };
 }
 
 /** Reject sizes no layout can honour rather than silently ignoring them. */
@@ -60,6 +66,9 @@ export function checkVillagePlots(plots: VillagePlots): VillagePlots {
     if (plot && ![plot.frontageM, plot.depthM].every(m => Number.isFinite(m) && m > 0)) throw new RangeError(`plots.reserve.${kind} needs a positive frontageM and depthM`);
   }
   if (plots.gardens && !(Number.isFinite(plots.gardens.depthM) && plots.gardens.depthM > 0)) throw new RangeError('plots.gardens needs a positive depthM');
+  const { share = 0, plantsPerHouse = 0 } = plots.gardens ?? {};
+  if (!(share >= 0 && share <= 1)) throw new RangeError('plots.gardens.share must lie between 0 and 1');
+  if (!(plantsPerHouse >= 0 && plantsPerHouse <= 10)) throw new RangeError('plots.gardens.plantsPerHouse must lie between 0 and 10');
   return plots;
 }
 

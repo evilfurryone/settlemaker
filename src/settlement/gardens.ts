@@ -184,7 +184,7 @@ export function planGardens(layout: Layout, seed: number): void {
       return { house, base, region: ring, ring };
     }).filter(c => useful(c.ring, c.base) && !wet(c.ring)).sort((p, q) => area(q.ring) - area(p.ring))[0];
     // Some people keep nothing but grass and a bench.
-    return best && rng.float() < 0.9 ? [best] : [];
+    return best && rng.float() < (wish.share ?? 0.9) ? [best] : [];
   });
   // Two gardens that meet both end on one line between the two houses, so
   // that a single fence serves both. A garden cut too small is given up and
@@ -309,8 +309,8 @@ export function plantGardens(layout: Layout, seed: number): void {
     const old = make('shade', spots[0].p);
     L.vegetation.push({ ...old, scale: Math.min(old.scale, Math.max(5, spots[0].free * 2)) });
   }
-  const wanted = Math.round(homes.length * 0.7);
-  for (let tries = 0, planted = 0; tries < homes.length * 40 && planted < wanted; tries++) {
+  const wanted = Math.round(homes.length * (site.plots?.gardens?.plantsPerHouse ?? 0.7));
+  for (let tries = 0, planted = 0; tries < Math.max(homes.length, wanted) * 40 && planted < wanted; tries++) {
     const home = middle(homes[rng.int(0, homes.length)].ring), a = rng.float() * Math.PI * 2, d = 4 + rng.float() * 14;
     const p = { x: home.x + Math.cos(a) * d, y: home.y + Math.sin(a) * d }, dice = rng.float();
     const plant = make(dice < 0.12 ? 'shade' : dice < 0.5 ? 'fruit' : 'bush', p);

@@ -142,7 +142,21 @@ describe('village gardens', () => {
       + Math.abs(sides(g.ring).reduce((s, [a, b]) => s + a[0] * b[1] - b[0] * a[1], 0)) / 2, 0);
     expect(area(6)).toBeLessThan(area(14) * 0.8);
   });
+  it('can be toned down to a few gardens, or to greenery alone', () => {
+    const of = (gardens: VillagePlots['gardens']) => plan(12, { ...PLOTS, gardens });
+    const usual = of({ depthM: 14 }), few = of({ depthM: 14, share: 0.3, plantsPerHouse: 0.1 }), none = of({ depthM: 14, share: 0, plantsPerHouse: 1.5 });
+    const wild = (p: typeof usual) => p.trees.filter(t => !t.garden).length;
+    expect(few.gardens.length).toBeGreaterThan(5);
+    expect(few.gardens.length).toBeLessThan(usual.gardens.length * 0.6);
+    expect(wild(few)).toBeLessThan(wild(usual) / 2);
+    expect(none.gardens).toHaveLength(0);
+    expect(none.fences).toHaveLength(0);
+    expect(wild(none)).toBeGreaterThan(wild(usual));
+    expect(few.buildings).toEqual(usual.buildings);
+  });
   it('refuses a depth that makes no sense', () => {
+    expect(() => plan(12, { gardens: { depthM: 9, share: 2 } })).toThrow(/share/);
+    expect(() => plan(12, { gardens: { depthM: 9, plantsPerHouse: -1 } })).toThrow(/plantsPerHouse/);
     expect(() => plan(12, { gardens: { depthM: 0 } })).toThrow(/plots\.gardens/);
     expect(() => plan(12, { gardens: { depthM: Infinity } })).toThrow(/plots\.gardens/);
   });
