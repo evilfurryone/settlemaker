@@ -1,4 +1,5 @@
 import { validWaterRoute } from './water-routing.js';
+import { withRoadGap } from '../cross-section.js';
 import { usefulShortcut } from './network.js';
 import { forwardJoin, smoothLane } from './curves.js';
 import { Point } from '../../types/point.js';
@@ -1157,13 +1158,13 @@ export function connectDeadEnds(
       // crossing is visible; a connector there would be invisible clutter.
       if (dist(target.point, green.centre) <= green.diameter / 2) continue;
 
-      const connector: Lane = {
+      const connector = withRoadGap({
         id: `${lane.id}/c`,
         type: 'footpath',
         points,
         widthM: laneWidth('footpath'),
         parentId: lane.id,
-      };
+      }, lane.roadGapM);
       // Gate 6.4: and it must not run through a HOUSE. Connectors are
       // placed after seating, so unlike every other lane they meet a
       // fabric that is already built -- and nothing else in this pass

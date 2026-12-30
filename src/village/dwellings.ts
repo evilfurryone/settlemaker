@@ -272,8 +272,9 @@ export function intrudesOnLane(b: Building, lanes: Lane[]): boolean {
     const r = lane.widthM / 2;
     for (let i = 1; i < lane.points.length; i++) {
       // A lane can cut the corner of a long plot while its point nearest the
-      // middle stays outside, so test the whole segment there.
-      if (b.plot) {
+      // middle stays outside. Test the whole segment there, and wherever the
+      // caller asked for a clear distance.
+      if (b.plot || lane.roadGapM) {
         if (segmentMeets(o, r - TOUCH_EPS_M, lane.points[i - 1], lane.points[i])) return true;
         continue;
       }

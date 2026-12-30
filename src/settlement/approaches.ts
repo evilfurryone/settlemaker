@@ -2,8 +2,12 @@ import type { RoadFeature } from '../scene/scene.js';
 import { Point } from '../types/point.js';
 
 /** Join serial approach/apron pieces before shaping open-country roads.
- * Junctions and route identities survive; the two ends stay fixed. */
-export function shapeVillageApproaches(roads: RoadFeature[], seed: number): RoadFeature[] {
+ * Junctions and route identities survive; the two ends stay fixed. With
+ * `clear`, a bend that comes too near a building is made gentler, turned the
+ * other way, or left out. */
+export function shapeVillageApproaches(
+  roads: RoadFeature[], seed: number, clear?: (path: Point[], width: number) => boolean,
+): RoadFeature[] {
   const result = roads.map(r=>({...r,path:r.path.map(p=>({...p}))}));
   const same = (a: {x:number;y:number},b: {x:number;y:number}) => Math.hypot(a.x-b.x,a.y-b.y)<1e-6;
   let joined = true;
@@ -37,10 +41,13 @@ export function shapeVillageApproaches(roads: RoadFeature[], seed: number): Road
     const amplitude=Math.min(30,length*.1)*(((seed+index)%2)?1:-1);
     const travelled=[0];
     for(let i=1;i<road.path.length;i++)travelled.push(travelled[i-1]+Math.hypot(road.path[i].x-road.path[i-1].x,road.path[i].y-road.path[i-1].y));
-    road.path=road.path.map((p,i)=>{
-      const t=travelled[i]/travelled.at(-1)!,offset=amplitude*Math.pow(Math.sin(Math.PI*t),2);
+    const original=road.path;
+    const bent=(share: number)=>original.map((p,i)=>{
+      const t=travelled[i]/travelled.at(-1)!,offset=share*amplitude*Math.pow(Math.sin(Math.PI*t),2);
       return new Point(p.x-dy/length*offset,p.y+dx/length*offset);
     });
+    const share=clear?[1,-1,.5,-.5,.25,-.25].find(s=>clear(bent(s),road.width??3)):1;
+    if(share!==undefined)road.path=bent(share);
   }
   return result;
 }

@@ -19,7 +19,8 @@ import { WardType } from '../types/interfaces.js';
 import { generateVillage } from '../village/village-model.js';
 import { inkExtent } from '../village/glyphs.js';
 import { obbRing } from '../village/parcels/overlap.js';
-import { roadCrossSection } from '../village/cross-section.js';
+import { roadCrossSection, withRoadGap } from '../village/cross-section.js';
+import { intrudesOnLane } from '../village/dwellings.js';
 import { villageWall, villageWallBoundary } from '../village/walls.js';
 import { riverPolygons } from '../village/rivers.js';
 import { compoundGlyph } from '../input/burg-group.js';
@@ -358,8 +359,12 @@ export function frontageLayout(input: AzgaarBurgInput, seed: number, profile: De
       fields: [], furrows: [], greens: [], vegetation: [], symbols: [], roads: [], buildings: [], piers: [], walls: [] } };
   const L = scene.layers;
   for (const lane of village.lanes) L.roads.push({ id: lane.id, path: lane.points.map(p => ({ ...p })), kind: lane.routeRole === 'approach' ? 'road' : 'alley', width: roadCrossSection(lane).surfaceM, routeIds: lane.sourceRouteIds });
+  const roadGapM = village.site.plots?.roadGapM;
   // Water-routed approaches already encode their bank/bridge constraints.
-  if (!village.site.water.length) L.roads = shapeVillageApproaches(L.roads,seed);
+  if (!village.site.water.length) L.roads = shapeVillageApproaches(L.roads, seed, roadGapM ? (points, widthM) => {
+    const lane = withRoadGap({ id: 'approach', type: 'local', points, widthM, surfaceWidthM: widthM }, roadGapM);
+    return !village.buildings.some(b => intrudesOnLane(b, [lane]));
+  } : undefined);
   const surfaceLanes = L.roads.map((r, i) => ({ id: String(i), type: 'local' as const,
     widthM: r.width!, surfaceWidthM: r.width!, sourceRouteIds: r.routeIds, points: r.path.map(p => new Point(p.x, p.y)) }));
   const tapers = roadJoinWidths(surfaceLanes);

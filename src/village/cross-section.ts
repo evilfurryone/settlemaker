@@ -17,6 +17,15 @@ export function frontageOffsetM(lane: Lane): number {
   return section.corridorM / 2 + section.setbackM;
 }
 
+/** Reserve `gapM` of clear ground beside the travelled surface. Placement reads
+ * the corridor, so houses, plots and later lanes all keep to it; the drawn
+ * surface stays as wide as before. */
+export function withRoadGap(lane: Lane, gapM = 0): Lane {
+  if (!gapM) return lane;
+  const { surfaceM, corridorM } = roadCrossSection(lane);
+  return { ...lane, roadGapM: gapM, surfaceWidthM: surfaceM, widthM: Math.max(corridorM, surfaceM + 2 * gapM) };
+}
+
 /** Choose a local surface before cutting lots. The smooth demand factor avoids
  * an abrupt width change at a population boundary. Explicit regional roads keep
  * their existing class/corridor contract. */

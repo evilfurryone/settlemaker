@@ -38,6 +38,8 @@ export type RoadBearingInput =
 export interface VillagePlots {
   /** Least clear distance between building footprints, and around reserved plots. */
   gapM?: number;
+  /** Least clear distance from the edge of a street or road to buildings and reserved plots. */
+  roadGapM?: number;
   /** Least width and depth of an ordinary dwelling's footprint. Halls and landmarks keep theirs. */
   minDwellingM?: number;
   /** Ground kept for one landmark, with the building at its front. Exported as a `plot` feature. */
@@ -46,7 +48,7 @@ export interface VillagePlots {
 
 /** Reject sizes no layout can honour rather than silently ignoring them. */
 export function checkVillagePlots(plots: VillagePlots): VillagePlots {
-  for (const key of ['gapM', 'minDwellingM'] as const) {
+  for (const key of ['gapM', 'roadGapM', 'minDwellingM'] as const) {
     const value = plots[key];
     if (value !== undefined && !(Number.isFinite(value) && value >= 0)) throw new RangeError(`plots.${key} must be a nonnegative number of metres`);
   }

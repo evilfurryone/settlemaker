@@ -13,7 +13,7 @@ const burg = (plots?: VillagePlots): AzgaarBurgInput => ({
   ],
   ...(plots ? { plots } : {}),
 }) as AzgaarBurgInput;
-const PLOTS: VillagePlots = { gapM: 1, minDwellingM: 6, reserve: { inn: { frontageM: 14, depthM: 25 } } };
+const PLOTS: VillagePlots = { gapM: 1, roadGapM: 0.6, minDwellingM: 6, reserve: { inn: { frontageM: 14, depthM: 25 } } };
 
 const nearest = ([x, y]: P, [a, b]: P, [c, d]: P) => {
   const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)));
@@ -54,6 +54,11 @@ describe('village plots', () => {
       for (const [i, a] of p.buildings.entries()) for (const b of p.buildings.slice(i + 1))
         expect(gap(a.ring, b.ring), `${a.id} ${b.id}`).toBeGreaterThan(0.999);
     });
+    it('keeps every building and plot that far from the edge of every road', () => {
+      for (const s of p.streets) if (!s.id.startsWith('access:')) for (let i = 1; i < s.line.length; i++)
+        for (const b of [...p.buildings, ...p.plots.map((q: any) => ({ id: 'the plot', ring: q.ring }))])
+          expect(gap([s.line[i - 1], s.line[i]], b.ring) - s.width / 2, `${s.id} ${b.id}`).toBeGreaterThan(0.549);
+    });
     it('makes no dwelling smaller than asked, nor all alike', () => {
       const homes = p.buildings.filter((b: any) => b.glyph.startsWith('sm-house'));
       const least = homes.map((b: any) => Math.min(...lengths(b.ring)));
@@ -83,6 +88,7 @@ describe('village plots', () => {
   });
   it('refuses sizes that make no sense', () => {
     expect(() => plan(12, { gapM: -1 })).toThrow(/plots\.gapM/);
+    expect(() => plan(12, { roadGapM: Infinity })).toThrow(/plots\.roadGapM/);
     expect(() => plan(12, { minDwellingM: Number.NaN })).toThrow(/plots\.minDwellingM/);
     expect(() => plan(12, { reserve: { inn: { frontageM: 0, depthM: 20 } } })).toThrow(/plots\.reserve\.inn/);
   });

@@ -69,6 +69,8 @@ export interface Lane {
   widthM: number;
   /** Explicit travelled surface; absent uses the legacy class-based paint width. */
   surfaceWidthM?: number;
+  /** Clear ground the caller asked for on each side; already part of widthM. */
+  roadGapM?: number;
   /** Ground between corridor edge and lot frontage. */
   setbackM?: number;
   parentId?: string;

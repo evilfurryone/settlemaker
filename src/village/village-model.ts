@@ -15,7 +15,7 @@ import {
   RING_SETBACK_M, SPACING_RELAX_FLOOR, SPACING_RELAX_STEP,
   SHOREFRONT_REACH_FACTOR, WATER_STRANGLED_FIELD_RATIO
 } from './constants.js';
-import { frontageOffsetM, roadCrossSection, villageCrossSection } from './cross-section.js';
+import { frontageOffsetM, roadCrossSection, villageCrossSection, withRoadGap } from './cross-section.js';
 import {
   applyPlots, buildDeck, meanOccupancy, minDwellingFrontageM, ordinaryOccupancy, tightenDeck,
   widestDwellingWidthM,
@@ -139,10 +139,11 @@ export function generateVillage(
   const green = sited.green;
   const greenRelation: GreenRelation = sited.relation;
 
+  const crossSection = (lane: Lane) => withRoadGap(villageCrossSection(lane, dwellingsNeeded), site.plots?.roadGapM);
   let f0 = nominalF0;
   let lotFloorM = nominalLotFloorM;
   let activeDeck = deck;
-  let lanes = [...network.trunks, ...sited.connectors].map(l => villageCrossSection(l, dwellingsNeeded));
+  let lanes = [...network.trunks, ...sited.connectors].map(l => crossSection(l));
   // Search envelope: allow two facing plot depths around the green. This is
   // available ground, never a requirement to fill it with roads.
   const cappedRadiusM = Math.max(closedFormRadius, green.diameter / 2 + 2 * LOT_DEPTH_M + meanLotFrontageM);
@@ -192,7 +193,7 @@ export function generateVillage(
       // that shortlist offers no capacity, keeping large-village trials cheap.
       if (option >= GROWTH_SHORTLIST && best) break;
       const raw = proposals[option];
-      const candidate = raw.map(l => villageCrossSection(l, dwellingsNeeded));
+      const candidate = raw.map(l => crossSection(l));
       if (site.water.length && candidate.some(l => !lanes.some(old => old.id === l.id && old.points === l.points)
         && !validWaterRoute(l.points, site.water, roadCrossSection(l).surfaceM / 2 + 1.5))) { rejected++; continue; }
       if (reservedBuildings.some(b => intrudesOnLane(b, candidate))) { rejected++; continue; }
@@ -228,7 +229,7 @@ export function generateVillage(
         const next = proposeGrowth(first, green, evaluated.measuredMeanFrontage,
           lotProfile, new SeededRandom(seed * 31 + step * 997), spacingScale, GROWTH_LOOKAHEAD);
         for (const raw of next) {
-          const candidate = raw.map(l => villageCrossSection(l, dwellingsNeeded));
+          const candidate = raw.map(l => crossSection(l));
           if (site.water.length && candidate.some(l => !lanes.some(old => old.id === l.id && old.points === l.points)
             && !validWaterRoute(l.points, site.water, roadCrossSection(l).surfaceM / 2 + 1.5))) { rejected++; continue; }
           if (reservedBuildings.some(b => intrudesOnLane(b, candidate))) { rejected++; continue; }
